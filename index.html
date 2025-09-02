@@ -1,0 +1,181 @@
+<!-- $t@$h, QVLx Labs -->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Openistic — A no-save / no-sell software pledge</title>
+  <meta name="description" content="Openistic is a privacy-first pledge and trustmark: no saving user data, no selling or sharing it. Clear rules. Public proof.">
+  <link rel="canonical" href="https://openistic.org/">
+  <link rel="icon" href="/openistic-cachefix.png">
+
+  <!-- Open Graph / Twitter -->
+  <meta property="og:title" content="Openistic — A no-save / no-sell software pledge">
+  <meta property="og:description" content="A simple, verifiable promise for software and services: we don't save your data and we don't sell or share it.">
+  <meta property="og:url" content="https://openistic.org/">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preload" href="/style.css" as="style">
+  <link rel="stylesheet" href="/style.css">
+
+  <!-- Overrides: gold check bullets + punchier button hover -->
+  <style>
+    /* Gold bullets -> gold checkmarks (uses existing --tick or falls back) */
+    .ticks{list-style:none; padding:0; margin:12px 0 0}
+    .ticks li{position:relative; padding-left:30px; margin:10px 0}
+    .ticks li::before{
+      content:"";
+      position:absolute; left:0; top:.35em;
+      width:18px; height:18px; border-radius:50%;
+      background: var(--tick, #c4a287); /* keep your current gold */
+      box-shadow:0 0 0 1px var(--border, rgba(0,0,0,.3));
+      /* soft highlight similar to badge */
+      background-image:
+        radial-gradient(circle at 45% 35%, rgba(255,255,255,.22), transparent 55%);
+    }
+    .ticks li::after{
+      /* dark check like the badge's path stroke */
+      content:"";
+      position:absolute; left:4px; top:.25em;
+      width:10px; height:6px;
+      border-left:3px solid #3a2a2f;
+      border-bottom:3px solid #3a2a2f;
+      transform:rotate(-45deg);
+    }
+
+    /* More noticeable primary button hover */
+    .btn.primary{
+      transition:filter .15s ease, transform .15s ease, box-shadow .2s ease, background .2s ease;
+    }
+    .btn.primary:hover{
+      filter:brightness(1.08);
+      transform:translateY(-1px);
+      box-shadow:0 12px 26px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.35);
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Openistic home">
+      <img src="/openistic-lowres.png" alt="Openistic logo" class="brand-logo" width="64" height="64" loading="eager">
+      <span class="brand-text">Openistic.org</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="#pledge">Pledge</a>
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main id="top" class="wrap">
+    <div class="hero-logo">
+      <img src="/openistic-medres.png" alt="Openistic logo" width="200" height="200">
+    </div>
+
+    <section class="hero" aria-labelledby="hero-title">
+      <h1 id="hero-title">Your data is yours</h1>
+      <p>The <strong>Openistic Pledge</strong> is a simple promise for software and sites:
+        <em>No saving user data and no selling or sharing it.</em></p>
+      <div class="cta-row">
+        <a class="btn primary" href="#pledge">Read the pledge</a>
+        <a class="btn primary" href="#how">Add it to your site</a>
+      </div>
+
+      <div class="badge">
+        <object
+          data="https://openistic.neocities.org/1540DF79B1B70A7BF506.svg"
+          type="image/svg+xml"
+          style="display:block;margin:0 auto;border-radius:12px;overflow:hidden;background:transparent;">
+          <img src="https://openistic.neocities.org/1540DF79B1B70A7BF506.svg" alt="Openistic badge">
+        </object>
+      </div>
+      <small class="mini">Seal is cryptographically verifiable and bound. Developed using <a href="https://badgemax.pro">badgemax.pro</a></small>
+      <p class="muted small">Openistic is vendor-neutral. Anyone can adopt the pledge and display a verifiable badge.</p>
+    </section>
+
+    <section id="pledge" class="card">
+      <h2>The Openistic Pledge</h2>
+      <ul class="ticks">
+        <li><strong>No save:</strong> Personal data is not stored server-side (except minimal, disclosed security data such as fraud/abuse controls).</li>
+        <li><strong>No sell/share:</strong> No ads data brokers, no cross-context sharing, no monetization of personal data.</li>
+        <li><strong>Tracker-free:</strong> No third-party profiling scripts. If analytics are used, they must be first-party and aggregate.</li>
+        <li><strong>Local-first:</strong> Prefer on-device storage and end-to-end encryption for sync so providers can’t read plaintext.</li>
+        <li><strong>Public proof:</strong> Publish a plain-English data-flow summary and a machine-readable <code>/openistic.txt</code>.</li>
+        <li><strong>Accountability:</strong> Commit to periodic independent review and publish results.</li>
+      </ul>
+      <p class="muted">Organizations that change posture must remove the badge immediately and update their public proof.</p>
+    </section>
+
+    <section id="how" class="card">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><strong>Adopt the pledge.</strong> Make sure your product actually follows the rules above.</li>
+        <li><strong>Publish proof.</strong> Ship a short data-flow on your site and an <code>/openistic.txt</code> file (see below).</li>
+        <li><strong>Embed the badge.</strong> Paste your badge snippet in the placeholder on your pages.</li>
+      </ol>
+
+      <!-- Copy-paste embed snippet -->
+      <details class="thin" open>
+        <summary>Copy-paste badge embed code</summary>
+        <pre class="code"><code>&lt;object data="https://openistic.neocities.org/1540DF79B1B70A7BF506.svg"
+        type="image/svg+xml"
+        style="display:block;margin:0 auto;border-radius:12px;overflow:hidden;background:transparent"&gt;
+  &lt;img src="https://openistic.neocities.org/1540DF79B1B70A7BF506.svg"&gt;
+&lt;/object&gt;</code></pre>
+      </details>
+
+      <details class="thin" open>
+        <summary>Example <code>openistic.txt</code> (put at <code>/openistic.txt</code> on your site)</summary>
+<pre class="code"><code># Openistic policy descriptor (v0.1)
+version: 0.1
+org: Your Company, Inc.
+site: https://example.com
+no_save: true
+no_sell: true
+tracker_free: true
+data_flow_url: https://example.com/privacy#data-flow
+contact: mailto:privacy@example.com
+last_updated: 2025-08-19
+</code></pre>
+      </details>
+    </section>
+    <section id="faq" class="card">
+      <h2>FAQ</h2>
+      <details open>
+        <summary>Is this legally binding?</summary>
+        <p>It’s a public promise. Misuse can be treated as deceptive marketing in many jurisdictions. We also recommend linking your
+        <em>data-flow</em> and <em>openistic.txt</em> from your legal pages for added clarity.</p>
+      </details>
+      <details open>
+        <summary>What about security logs and abuse prevention?</summary>
+        <p>Limited, short-lived security data (e.g., rate limiting counters) may be kept if strictly necessary and disclosed in your data-flow. Long-term personal data storage is not allowed under the pledge.</p>
+      </details>
+      <details open>
+        <summary>Can I use privacy-preserving analytics?</summary>
+        <p>Yes—first-party, aggregate, and non-fingerprinting only. No third-party trackers or cross-site identifiers.</p>
+      </details>
+      <details open>
+        <summary>Do I need an audit?</summary>
+        <p>Audits aren’t required to display the badge, but they are strongly recommended. If you publish an audit, link it from <code>/openistic.txt</code>.</p>
+      </details>
+    </section>
+
+    <section id="contact" class="card">
+      <h2>Contact</h2>
+      <p>Questions or adoption requests? Email <a href="mailto:security@qvlx.com">security@qvlx.com</a>.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>© <span id="y"></span> QVLX LLC · <a href="#pledge">Pledge</a> · <a href="#how">How it works</a> · <a href="#faq">FAQ</a></p>
+  </footer>
+
+  <script>
+    document.getElementById('y').textContent = new Date().getFullYear(); // Current year
+  </script>
+</body>
+</html>
