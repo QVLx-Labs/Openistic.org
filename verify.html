@@ -1,0 +1,93 @@
+<html><head><title>Badge Verify</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Badge Verify</title><style>body{font:14px/1.4 system-ui,Segoe UI,Roboto,sans-serif;background:#0b0d12;color:#e5e7eb;margin:0;padding:24px}.card{max-width:800px;margin:0 auto;background:#0f1218;border:1px solid #263244;border-radius:12px;padding:16px}input,button{border-radius:10px;border:1px solid #263244;background:#121722;color:#e5e7eb;padding:10px}.row{display:grid;gap:8px;margin:10px 0}.ok{color:#86efac;font-weight:700}.fail{color:#f87171;font-weight:700}.warn{color:#facc15;font-weight:700}.small{color:#93a3b8}pre{background:#0b0d12;border:1px solid #263244;border-radius:10px;padding:10px;overflow:auto}</style></head><body><div class="card"><h1>Verify Badge</h1><div class="row"><label>Badge SVG URL</label><input id="badgeUrl" placeholder="https://your.tld/badges/&lt;ID&gt;.svg"></div><div class="row"><label>Issuer (origin) <span class="small">(optional, overrides assertion URL origin)</span></label><input id="issuer" placeholder="https://your.tld"></div><div class="row"><button id="go">Verify</button></div><div id="result"></div><pre id="details"></pre></div><script>const enc=s=>new TextEncoder().encode(s);
+const u2b=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+const hex=ab=>Array.from(new Uint8Array(ab)).map(b=>b.toString(16).padStart(2,"0")).join("");
+async function sha256Hex(bytes){return hex(await crypto.subtle.digest("SHA-256",bytes));}
+function parseMeta(svg){const m=svg.match(/<metadata[^>]*id="bar-v1"[^>]*>([\s\S]*?)<\/metadata>/i);if(!m)throw Error("no bar-v1");return JSON.parse(m[1]);}
+function jwkCoreEqual(a,b){return !!(a&&b)&&a.kty===b.kty&&a.crv===b.crv&&a.x===b.x&&a.y===b.y;}
+function normalizeForHash(svg){
+  const dom = new DOMParser().parseFromString(svg, "image/svg+xml");
+  const root = dom.documentElement;
+  const art = root.querySelector("g#art");
+  if(!art) throw Error("no art");
+  const artClone = art.cloneNode(true);
+
+  // strip digits
+  const code = artClone.querySelector("g.code");
+  if (code){ while (code.firstChild) code.removeChild(code.firstChild); }
+
+  // normalize only the assertion link (not the logo image URL)
+  const a = artClone.querySelector("a[href]");
+  if (a) a.setAttribute("href", "#");
+
+  // pull styles
+  const styleEl = root.querySelector("style");
+  const styleText = styleEl ? styleEl.textContent : "";
+
+  // width for viewBox
+  let w = "340";
+  const vb = root.getAttribute("viewBox");
+  if (vb){
+    const p = vb.trim().split(/\s+/);
+    if (p.length >= 3) w = p[2];
+  } else {
+    const wAttr = root.getAttribute("width");
+    if (wAttr) w = wAttr;
+  }
+
+  const ser = new XMLSerializer();
+  const gStr = ser.serializeToString(artClone);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="72" viewBox="0 0 ${w} 72"><style>${styleText}</style>${gStr}</svg>`;
+};
+function pickIssuerOrigin(assertionUrl){try{return new URL(assertionUrl).origin;}catch{return "";}}
+async function fetchKeyFromWellKnown(att, issuer=""){
+  const derived=pickIssuerOrigin(att.url);
+  let origin=issuer&&issuer.trim()?new URL(issuer).origin:derived;
+  if(!origin) throw Error("Cannot derive issuer origin");
+  const jwksUrl=origin+"/.well-known/bar/jwks.json";
+  const jwks=await fetch(jwksUrl,{cache:"no-store",mode:"cors"}).then(r=>{if(!r.ok)throw Error("JWKS fetch failed");return r.json()});
+  let keys=[]; if(Array.isArray(jwks)) keys=jwks; else if(jwks&&Array.isArray(jwks.keys)) keys=jwks.keys; else if(jwks&&jwks.kty) keys=[jwks];
+  const found=keys.find(k=>k.kid===att.kid); if(!found) throw Error("Key with kid not found in JWKS");
+  const match=jwkCoreEqual(found,att.jwk);
+  const pub=await crypto.subtle.importKey("jwk",Object.assign({},found,{key_ops:["verify"],alg:"ES256"}),{name:"ECDSA",namedCurve:"P-256"},true,["verify"]);
+  return {publicKey:pub,jwkFetched:found,jwksUrl:jwksUrl,matchEmbedded:match};
+}
+async function verify(svg, issuerOverride){
+  const meta=parseMeta(svg);
+  const body=normalizeForHash(svg);
+  const h=await sha256Hex(enc(body));
+  const okHash=("sha256:"+h)===meta.img_sha256;
+  const msg="BAR1|"+meta.id+"|"+meta.url+"|"+meta.img_sha256+"|"+meta.iat+"|"+meta.kid;
+  const {publicKey,jwkFetched,jwksUrl,matchEmbedded}=await fetchKeyFromWellKnown(meta, issuerOverride);
+  const sigOK=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},publicKey,u2b(meta.sig),enc(msg));
+  let live={skipped:true};
+  try{
+    const a=await fetch(meta.url,{cache:"no-store",mode:"cors"}).then(r=>r.json());
+    let aSigOK=true;
+    if(a.sig){
+      const m="BAR1S|"+a.id+"|"+a.img_sha256+"|"+a.status+"|"+(a.updated||"")+"|"+(a.exp||"")+"|"+a.kid;
+      aSigOK=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},publicKey,u2b(a.sig),enc(m));
+    }
+    live={skipped:false,ok:(a.status==="active")&&aSigOK,status:a.status,assert:a};
+  }catch(e){
+    live={skipped:false,ok:false,error:String(e)}
+  }
+  return {okHash:!!okHash,sigOK:!!sigOK,meta:meta,live:live,jwks:{url:jwksUrl,match:matchEmbedded,fetched:jwkFetched}};
+}
+document.getElementById("go").onclick=async()=>{
+  const u=document.getElementById("badgeUrl").value.trim();
+  const iss=document.getElementById("issuer").value.trim();
+  if(!u) return;
+  const result=document.getElementById("result");
+  const details=document.getElementById("details");
+  result.textContent="Verifying…";
+  try{
+    const svg=await fetch(u,{mode:"cors"}).then(r=>r.text());
+    const r=await verify(svg, iss);
+    const ok = r.okHash && r.sigOK && (r.live.skipped || r.live.ok) && r.jwks.match;
+    result.innerHTML = ok ? '<span class="ok">✓ VERIFIED</span>' : '<span class="fail">✕ UNVERIFIED</span>';
+    details.textContent = JSON.stringify({hash_ok:r.okHash,sig_ok:r.sigOK,online:r.live,id:r.meta.id,kid:r.meta.kid,url:r.meta.url,jwks:r.jwks},null,2);
+  }catch(e){
+    result.innerHTML = '<span class="fail">✕ ERROR</span>';
+    details.textContent = String(e);
+  }
+};</script></body></html>
